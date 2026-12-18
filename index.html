@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Literacy Skills Game</title>
+<style>
+body{font-family:Arial;text-align:center;background:#e3f2fd;padding:15px}
+.box{background:white;padding:20px;border-radius:15px;max-width:550px;margin:auto;box-shadow:0 4px 15px rgba(0,0,0,0.2)}
+h1{color:#1565c0} h3{color:#333;margin-top:20px}
+button{background:#1565c0;color:white;border:none;padding:12px 15px;font-size:16px;border-radius:10px;cursor:pointer;margin:5px;width:90%}
+button:hover{background:#0d47a1} .cat{background:#e3f2fd;color:#1565c0;border:2px solid #90caf9} .lvl{background:#fff3e0;color:#e65100;border:2px solid #ffcc80}
+.sel{background:#2e7d32!important;color:white!important;border-color:#2e7d32!important}
+.opt{background:#f1f8e9;color:#333;border:2px solid #aed581} .correct{background:#4caf50!important;color:white} .wrong{background:#ef5350!important;color:white}
+#timer{font-weight:bold;color:red;font-size:18px}
+.musicBtn{background:#ff9800!important}
+</style>
+</head>
+<body>
+<div class="box" id="home">
+<h1>📚 Literacy Skills Game 📚</h1>
+<p><b>Teaching Literacy Skills Project</b></p>
+<p>🎵 Music ON hai! 🔊</p>
+<button class="musicBtn" onclick="toggleMusic()">🎵 Music ON / OFF</button>
+<h3>1. Select Category</h3>
+<div id="cats"></div>
+<h3>2. Select Level</h3>
+<div id="levels"></div>
+<br><button onclick="startGame()">▶ START GAME</button>
+<p id="msg" style="color:red"></p>
+</div>
+<div class="box" id="quiz" style="display:none">
+<p><span id="timer">Time: 3:00</span> | <span id="scoreTxt">Score: 0</span></p>
+<p id="qCount"></p>
+<h2 id="question"></h2>
+<div id="options"></div>
+<p id="result"></p>
+<button id="nextBtn" onclick="nextQ()" style="display:none">Next ➡</button>
+<br><button class="musicBtn" onclick="toggleMusic()">🎵 Music ON / OFF</button>
+</div>
+<div class="box" id="end" style="display:none">
+<h1>🎉 Game Over! 🎉</h1>
+<h2 id="final"></h2>
+<p id="msgEnd"></p>
+<button onclick="location.reload()">🔄 Play Again</button>
+</div>
+<script>
+let musicOn=true, musicInt=null, noteIndex=0;
+let melody=[523,659,784,659,523,659,784,1046,784,659,523,0,523,659,784,659];
+function playNote(freq,dur=0.25){
+if(!musicOn||freq==0) return;
+try{
+let ctx=new (window.AudioContext||window.webkitAudioContext)();
+let o=ctx.createOscillator(); let g=ctx.createGain();
+o.connect(g); g.connect(ctx.destination);
+o.frequency.value=freq; o.type='sine';
+g.gain.value=0.08; o.start(); setTimeout(()=>o.stop(),dur*1000);
+}catch(e){}
+}
+function startMusic(){
+if(musicInt) clearInterval(musicInt);
+noteIndex=0;
+musicInt=setInterval(()=>{
+if(musicOn){playNote(melody[noteIndex]); noteIndex=(noteIndex+1)%melody.length;}
+},400);
+}
+function stopMusic(){if(musicInt) clearInterval(musicInt); musicInt=null;}
+function toggleMusic(){musicOn=!musicOn; if(musicOn){startMusic();} else {stopMusic();} alert(musicOn?'Music ON 🎵':'Music OFF 🔇');}
+function playSound(type){
+try{
+let ctx=new (window.AudioContext||window.webkitAudioContext)();
+let o=ctx.createOscillator(); let g=ctx.createGain();
+o.connect(g); g.connect(ctx.destination);
+if(type=='correct'){o.frequency.value=880; o.type='sine';}
+if(type=='wrong'){o.frequency.value=200; o.type='sawtooth';}
+if(type=='click'){o.frequency.value=600; o.type='sine';}
+g.gain.value=0.2; o.start(); setTimeout(()=>o.stop(),300);
+}catch(e){}
+}
+function playWinMusic(){
+let notes=[523,659,784,1046,784,1046,1318];
+notes.forEach((n,i)=>{setTimeout(()=>{if(musicOn) playNote(n,0.4);},i*350);});
+}
+const categories=["Vocabulary","Grammar MCQ","Tenses","Reading Comprehension","Spelling & Phonics","Sentence Making"];
+const levels=["Primary","Secondary","Higher"];
+let selCat=null, selLvl=null, current=0, score=0, timeLeft=180, timerInt=null;
+let catsDiv=document.getElementById('cats');
+categories.forEach(c=>{let b=document.createElement('button');b.className='cat';b.innerText=c;b.onclick=()=>{playSound('click');selCat=c;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};catsDiv.appendChild(b);});
+let lvlDiv=document.getElementById('levels');
+levels.forEach(l=>{let b=document.createElement('button');b.className='lvl';b.innerText=l;b.onclick=()=>{playSound('click');selLvl=l;document.querySelectorAll('.lvl').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');};lvlDiv.appendChild(b);});
+const Q={
+"Vocabulary":{
+"Primary":[
+{q:"What is the synonym of Happy?",o:["Sad","Joyful","Angry","Tired"],a:1},
+{q:"What is the opposite of Big?",o:["Large","Small","Huge","Tall"],a:1},
+{q:"Cat is a ___?",o:["Bird","Animal","Fruit","Car"],a:1},
+{q:"Synonym of Fast?",o:["Slow","Quick","Lazy","Late"],a:1},
+{q:"Opposite of Hot?",o:["Cold","Warm","Burn","Sun"],a:0},
+{q:"Dog is a ___?",o:["Animal","Fruit","Bird","Car"],a:0},
+{q:"Synonym of Big?",o:["Small","Huge","Tiny","Little"],a:1},
+{q:"Opposite of Good?",o:["Bad","Nice","Best","Kind"],a:0},
+{q:"Apple is a ___?",o:["Vegetable","Fruit","Animal","Toy"],a:1},
+{q:"Synonym of Smart?",o:["Foolish","Clever","Slow","Sad"],a:1}],
+"Secondary":[
+{q:"Synonym of Brave?",o:["Coward","Fearless","Weak","Slow"],a:1},
+{q:"Antonym of Honest?",o:["Truthful","Dishonest","Kind","Brave"],a:1},
+{q:"What is meaning of Rapid?",o:["Slow","Fast","Lazy","Small"],a:1},
+{q:"Synonym of Rich?",o:["Poor","Wealthy","Sad","Weak"],a:1},
+{q:"Antonym of Begin?",o:["Start","End","Open","Come"],a:1},
+{q:"Meaning of Huge?",o:["Tiny","Very Big","Small","Short"],a:1},
+{q:"Synonym of Angry?",o:["Happy","Furious","Calm","Kind"],a:1},
+{q:"Antonym of Win?",o:["Lose","Play","Run","Jump"],a:0},
+{q:"Meaning of Honest?",o:["Truthful","Liar","Rude","Lazy"],a:0},
+{q:"Synonym of Beautiful?",o:["Ugly","Pretty","Dirty","Sad"],a:1}],
+"Higher":[
+{q:"Synonym of Abundant?",o:["Scarce","Plentiful","Less","Poor"],a:1},
+{q:"Antonym of Ancient?",o:["Old","Modern","Past","Long"],a:1},
+{q:"Meaning of Literacy?",o:["Ability to Read & Write","Ability to Run","Ability to Sing","Ability to Cook"],a:0},
+{q:"Synonym of Intelligent?",o:["Foolish","Brilliant","Slow","Weak"],a:1},
+{q:"Antonym of Success?",o:["Failure","Win","Happy","Rich"],a:0},
+{q:"Meaning of Courage?",o:["Fear","Bravery","Sadness","Anger"],a:1},
+{q:"Synonym of Difficult?",o:["Easy","Hard","Simple","Small"],a:1},
+{q:"Antonym of Generous?",o:["Selfish","Kind","Nice","Helpful"],a:0},
+{q:"Meaning of Opportunity?",o:["Chance","Problem","Loss","Fear"],a:0},
+{q:"Synonym of Improve?",o:["Worsen","Enhance","Stop","Break"],a:1}]},
+"Grammar MCQ":{
+"Primary":[
+{q:"___ apple is red.",o:["A","An","The","No"],a:1},
+{q:"She ___ my friend.",o:["is","are","am","be"],a:0},
+{q:"___ sun rises in east.",o:["A","An","The","No"],a:2},
+{q:"This is ___ cat.",o:["a","an","the","no"],a:0},
+{q:"They ___ happy.",o:["is","are","am","be"],a:1},
+{q:"I ___ a student.",o:["am","is","are","be"],a:0},
+{q:"He ___ a boy.",o:["is","are","am","be"],a:0},
+{q:"___ elephant is big.",o:["A","An","The","No"],a:1},
+{q:"We ___ friends.",o:["is","are","am","be"],a:1},
+{q:"She ___ a doll.",o:["have","has","had","having"],a:1}],
+"Secondary":[
+{q:"They ___ playing football.",o:["is","are","am","was"],a:1},
+{q:"He is good ___ English.",o:["in","at","on","for"],a:1},
+{q:"Choose correct: She ___ to school.",o:["go","goes","going","gone"],a:1},
+{q:"I have ___ pen.",o:["a","an","the","no"],a:0},
+{q:"They ___ to market.",o:["go","goes","going","gone"],a:0},
+{q:"She is interested ___ music.",o:["in","on","at","for"],a:0},
+{q:"He ___ my brother.",o:["is","are","am","be"],a:0},
+{q:"We are proud ___ our country.",o:["of","in","on","at"],a:0},
+{q:"She does not ___ late.",o:["comes","come","coming","came"],a:1},
+{q:"He ___ his homework daily.",o:["do","does","doing","done"],a:1}],
+"Higher":[
+{q:"If I ___ rich, I would help poor.",o:["am","was","were","be"],a:2},
+{q:"She has ___ her work.",o:["finish","finished","finishing","finishes"],a:1},
+{q:"Passive: She writes a letter.",o:["A letter is written by her","A letter is wrote","A letter write","Letter was write"],a:0},
+{q:"Neither of them ___ present.",o:["is","are","were","be"],a:0},
+{q:"He said that he ___ busy.",o:["is","was","are","be"],a:1},
+{q:"She is used ___ hard.",o:["to work","working","work","worked"],a:0},
+{q:"Had I known, I ___ come.",o:["would have","will","can","must"],a:0},
+{q:"The book ___ on the table.",o:["is lying","is laying","lie","laying"],a:0},
+{q:"Each student ___ a prize.",o:["gets","get","getting","gotten"],a:0},
+{q:"He insisted ___ going.",o:["on","in","at","for"],a:0}]},
+"Tenses":{
+"Primary":[
+{q:"I ___ to school daily.",o:["go","went","gone","going"],a:0},
+{q:"She ___ now.",o:["sleep","is sleeping","slept","sleeping"],a:1},
+{q:"They ___ yesterday.",o:["come","came","comes","coming"],a:1},
+{q:"He ___ football.",o:["play","plays","played","playing"],a:1},
+{q:"We ___ mango.",o:["eat","eats","ate","eating"],a:0},
+{q:"She ___ to school yesterday.",o:["go","went","goes","going"],a:1},
+{q:"I ___ my homework.",o:["do","does","did","doing"],a:0},
+{q:"Birds ___ in sky.",o:["fly","flies","flew","flying"],a:0},
+{q:"He ___ now.",o:["run","is running","ran","runs"],a:1},
+{q:"They ___ yesterday.",o:["play","played","plays","playing"],a:1}],
+"Secondary":[
+{q:"He ___ already eaten.",o:["has","have","had","is"],a:0},
+{q:"We ___ cricket tomorrow.",o:["play","will play","played","plays"],a:1},
+{q:"She ___ when I called.",o:["was cooking","cook","cooks","cooked"],a:0},
+{q:"I ___ English for 2 years.",o:["have been learning","learn","learns","learning"],a:0},
+{q:"They ___ football since morning.",o:["have been playing","play","plays","played"],a:0},
+{q:"She ___ to school yesterday.",o:["went","go","goes","going"],a:0},
+{q:"He ___ his work just now.",o:["has finished","finish","finishes","finishing"],a:0},
+{q:"We ___ to Lahore next week.",o:["will go","go","went","going"],a:0},
+{q:"When I reached, he ___.",o:["had left","leave","leaves","leaving"],a:0},
+{q:"She ___ while I was reading.",o:["was sleeping","sleep","sleeps","slept"],a:0}],
+"Higher":[
+{q:"By next year, I ___ graduated.",o:["will have","have","had","will"],a:0},
+{q:"He ___ here since 2020.",o:["has been living","is live","lived","lives"],a:0},
+{q:"She ___ for 2 hours when he came.",o:["had been waiting","wait","waits","is waiting"],a:0},
+{q:"I ___ my work by 5 PM.",o:["will have finished","finish","finishes","finished"],a:0},
+{q:"They ___ for 3 hours before rain.",o:["had been playing","play","plays","playing"],a:0},
+{q:"She ___ before he arrived.",o:["had gone","go","goes","going"],a:0},
+{q:"By 2030, he ___ retired.",o:["will have","have","had","will"],a:0},
+{q:"We ___ this project since January.",o:["have been doing","do","does","did"],a:0},
+{q:"He ___ when I called him.",o:["was driving","drive","drives","drove"],a:0},
+{q:"She ___ English since childhood.",o:["has been speaking","speak","speaks","spoke"],a:0}]},
+"Reading Comprehension":{
+"Primary":[
+{q:"Ali has a red ball. What color is ball?",o:["Blue","Red","Green","Black"],a:1},
+{q:"Sara likes apples. Sara likes ___?",o:["Mango","Apple","Banana","Orange"],a:1},
+{q:"The sun is hot. Sun is ___?",o:["Cold","Hot","Cool","Dark"],a:1},
+{q:"Ahmad has 2 cats. How many cats?",o:["1","2","3","4"],a:1},
+{q:"Mina has a blue pen. Pen is ___?",o:["Red","Blue","Green","Black"],a:1},
+{q:"Dog barks. Dog can ___?",o:["Fly","Bark","Swim","Sing"],a:1},
+{q:"Fish lives in water. Fish lives in ___?",o:["Sky","Water","Land","Tree"],a:1},
+{q:"Book is for reading. Book is for ___?",o:["Eating","Reading","Playing","Sleeping"],a:1},
+{q:"Moon shines at night. Moon shines at ___?",o:["Day","Night","Morning","Evening"],a:1},
+{q:"Birds can fly. Birds can ___?",o:["Swim","Fly","Run","Jump"],a:1}],
+"Secondary":[
+{q:"Passage: Rina reads 2 books every week. How many books in 2 weeks?",o:["2","4","6","8"],a:1},
+{q:"Passage: School starts at 8 AM. School starts at ___?",o:["7 AM","8 AM","9 AM","10 AM"],a:1},
+{q:"Passage: Birds can fly. Birds can ___?",o:["Swim","Fly","Run","Jump"],a:1},
+{q:"Ali bought 3 pencils and 2 pens. Total things?",o:["3","4","5","6"],a:2},
+{q:"Sara wakes at 6 AM, school at 8 AM. She wakes at?",o:["6 AM","7 AM","8 AM","9 AM"],a:0},
+{q:"A train runs 60 km in 1 hour. In 2 hours?",o:["60","120","90","100"],a:1},
+{q:"Passage: Water is life. We need ___?",o:["Water","Fire","Sand","Stone"],a:0},
+{q:"Passage: Trees give oxygen. Trees give ___?",o:["Smoke","Oxygen","Dust","Water"],a:1},
+{q:"Passage: Hard work brings success. Success comes from?",o:["Luck","Hard Work","Sleep","Play"],a:1},
+{q:"Passage: Library has many books. Library has ___?",o:["Toys","Books","Cars","Food"],a:1}],
+"Higher":[
+{q:"Passage: Literacy helps people get jobs and understand world. Literacy helps in ___?",o:["Jobs & Understanding","Sleeping","Playing","Eating"],a:0},
+{q:"Main idea of literacy is?",o:["Reading & Writing Skills","Playing Games","Watching TV","Cooking"],a:0},
+{q:"A literate person can?",o:["Read, Write & Understand","Only Run","Only Sing","Only Sleep"],a:0},
+{q:"Education removes darkness. Education removes ___?",o:["Darkness","Light","Happiness","Money"],a:0},
+{q:"Reading improves vocabulary. Reading improves ___?",o:["Vocabulary","Height","Weight","Speed"],a:0},
+{q:"A good reader understands text. Good reader ___?",o:["Understands","Forgets","Ignores","Skips"],a:0},
+{q:"Books are best friends. Books are ___?",o:["Best Friends","Enemies","Toys","Food"],a:0},
+{q:"Knowledge is power. Knowledge is ___?",o:["Power","Weakness","Fear","Loss"],a:0},
+{q:"Literacy empowers women. Literacy ___ women.",o:["Empowers","Weakens","Stops","Hurts"],a:0},
+{q:"Digital literacy means using technology. Digital literacy is about ___?",o:["Technology","Cooking","Running","Sleeping"],a:0}]},
+"Spelling & Phonics":{
+"Primary":[
+{q:"Choose correct spelling",o:["Kat","Cat","Catt","Katt"],a:1},
+{q:"Choose correct spelling",o:["Bok","Book","Boook","Buk"],a:1},
+{q:"Sound of B in Ball?",o:["Ba","Ka","Sa","Ma"],a:0},
+{q:"Correct spelling?",o:["Dog","Dogg","Dok","Doog"],a:0},
+{q:"Correct spelling?",o:["Sun","Sunn","Son","San"],a:0},
+{q:"Sound of C in Cat?",o:["Ka","Sa","Ta","Ma"],a:0},
+{q:"Rhyming word of Ball?",o:["Tall","Book","Pen","Dog"],a:0},
+{q:"Correct spelling?",o:["Pen","Penn","Pen n","Peen"],a:0},
+{q:"Sound of M in Man?",o:["Ma","Ba","Ka","Ta"],a:0},
+{q:"Rhyming word of Hen?",o:["Pen","Dog","Cat","Fish"],a:0}],
+"Secondary":[
+{q:"Correct spelling?",o:["Beautifull","Beautiful","Beautifel","Biutiful"],a:1},
+{q:"Correct spelling?",o:["Noladge","Knowledge","Knowlege","Knoledge"],a:1},
+{q:"Choose rhyming word of Cat?",o:["Dog","Bat","Fish","Lion"],a:1},
+{q:"Correct spelling?",o:["Teacher","Techer","Teacheer","Ticher"],a:0},
+{q:"Correct spelling?",o:["School","Skool","Schol","Scool"],a:0},
+{q:"Sound of 'Sh' in Ship?",o:["Sh","S","Ch","K"],a:0},
+{q:"Rhyming word of Day?",o:["Say","Dog","Pen","Book"],a:0},
+{q:"Correct spelling?",o:["Friend","Frend","Freind","Firend"],a:0},
+{q:"Correct spelling?",o:["Happy","Hapy","Happi","Hapey"],a:0},
+{q:"Sound of 'Ph' in Phone?",o:["F","P","Ph","H"],a:0}],
+"Higher":[
+{q:"Correct spelling?",o:["Accomodation","Accommodation","Acomodation","Accomodasion"],a:1},
+{q:"Correct spelling?",o:["Enviroment","Environment","Envirnment","Environmant"],a:1},
+{q:"Phonics: 'Ch' in Chair sounds like?",o:["Ch","K","S","Sh"],a:0},
+{q:"Correct spelling?",o:["Necessary","Necesary","Necessery","Neccessary"],a:0},
+{q:"Correct spelling?",o:["Occurrence","Occurence","Ocurrence","Occurrance"],a:0},
+{q:"Correct spelling?",o:["Separate","Seperate","Seprate","Separete"],a:0},
+{q:"Correct spelling?",o:["Government","Goverment","Governmant","Govornment"],a:0},
+{q:"Correct spelling?",o:["Success","Succes","Sucsess","Succcess"],a:0},
+{q:"Correct spelling?",o:["Beautiful","Beautifull","Biutiful","Beautifel"],a:0},
+{q:"Phonics: 'Kn' in Know sounds like?",o:["N","K","Kn","No"],a:0}]},
+"Sentence Making":{
+"Primary":[
+{q:"Arrange: I / school / go / to",o:["I go to school","Go I to school","To school I go","School I go to"],a:0},
+{q:"Arrange: This / is / a / cat",o:["This is a cat","Cat a is this","Is this a cat","A cat this is"],a:0},
+{q:"Arrange: She / is / happy",o:["She is happy","Happy is she","Is she happy","She happy is"],a:0},
+{q:"Arrange: He / is / boy / a",o:["He is a boy","Boy a is he","Is he a boy","A boy he is"],a:0},
+{q:"Arrange: We / are / friends",o:["We are friends","Are we friends","Friends we are","We friends are"],a:0},
+{q:"Correct sentence?",o:["I am happy","I is happy","I are happy","I be happy"],a:0},
+{q:"Arrange: It / is / red",o:["It is red","Red is it","Is it red","It red is"],a:0},
+{q:"Correct sentence?",o:["She has a doll","She have a doll","She has doll","She have doll"],a:0},
+{q:"Arrange: They / play / football",o:["They play football","Play they football","Football they play","They football play"],a:0},
+{q:"Correct sentence?",o:["He is my friend","He are my friend","He is my friends","He am my friend"],a:0}],
+"Secondary":[
+{q:"Arrange: He / playing / is / football",o:["He is playing football","He playing is football","Is he playing football","Football he is playing"],a:0},
+{q:"Correct sentence?",o:["She go to school","She goes to school","She going school","She gone school"],a:1},
+{q:"Correct sentence?",o:["They is happy","They are happy","They am happy","They be happy"],a:1},
+{q:"Arrange: We / are / going / school / to",o:["We are going to school","We going are to school","To school we are going","Going we are school to"],a:0},
+{q:"Correct sentence?",o:["He don't like tea","He doesn't like tea","He not like tea","He no like tea"],a:1},
+{q:"Arrange: She / reading / is / book / a",o:["She is reading a book","She reading is a book","A book she is reading","Reading she is a book"],a:0},
+{q:"Correct sentence?",o:["I has a pen","I have a pen","I have pen","I has pen"],a:1},
+{q:"Arrange: They / playing / are / cricket",o:["They are playing cricket","They playing are cricket","Cricket they are playing","Are they playing cricket"],a:0},
+{q:"Correct sentence?",o:["She is taller than me","She is more taller than me","She is tallest than me","She is tall than me"],a:0},
+{q:"Arrange: Ali / goes / to / school / daily",o:["Ali goes to school daily","Ali go to school daily","Daily Ali goes to school","Goes Ali to school daily"],a:0}],
+"Higher":[
+{q:"Arrange: If / study / you / pass / will / you",o:["If you study, you will pass","You will pass if you study","Study you if pass will","You study will pass"],a:0},
+{q:"Correct sentence?",o:["He has been working since morning","He have been working since morning","He is working since morning","He has working since morning"],a:0},
+{q:"Correct sentence?",o:["Literacy is important for everyone","Literacy are important for everyone","Literacy is importent for everyone","Literacy is important to everyone"],a:0},
+{q:"Correct sentence?",o:["She is one of the best students","She is one of best student","She is one of the best student","She is one of best students"],a:0},
+{q:"Arrange: Had / known / I / would / have / come",o:["Had I known, I would have come","I had known would have come","Would have come had I known","I would have come had known"],a:0},
+{q:"Correct sentence?",o:["Neither John nor Ali is present","Neither John nor Ali are present","Neither John nor Ali were present","Neither John nor Ali be present"],a:0},
+{q:"Correct sentence?",o:["The teacher asked me to sit down","The teacher asked me sit down","The teacher asked to me sit down","Teacher asked me to sit"],a:0},
+{q:"Arrange: Hard / work / key / is / success / to",o:["Hard work is key to success","Work hard is key success","Key to success is hard work","Hard is work key success"],a:0},
+{q:"Correct sentence?",o:["She speaks English fluently","She speak English fluently","She speaks English fluent","She speaking English fluently"],a:0},
+{q:"Correct sentence?",o:["It is high time we left","It is high time we leave","It is high time we leaving","It is high time we had left"],a:0}]}
+};
+function startGame(){
+if(!selCat||!selLvl){document.getElementById('msg').innerText='Pehle Category aur Level select karo!';return;}
+playSound('click'); startMusic();
+document.getElementById('home').style.display='none';
+document.getElementById('quiz').style.display='block';
+current=0;score=0;timeLeft=180;
+startTimer();showQ();
+}
+function startTimer(){clearInterval(timerInt);timerInt=setInterval(()=>{timeLeft--;let m=Math.floor(timeLeft/60);let s=timeLeft%60;document.getElementById('timer').innerText=`Time: ${m}:${s<10?'0'+s:s}`;if(timeLeft<=0){clearInterval(timerInt);finish();}},1000);}
+function showQ(){let list=Q[selCat][selLvl];let qq=list[current];document.getElementById('qCount').innerText=`${selCat} | ${selLvl} | Question ${current+1}/${list.length}`;document.getElementById('scoreTxt').innerText=`Score: ${score}`;document.getElementById('question').innerText=qq.q;document.getElementById('result').innerText='';document.getElementById('nextBtn').style.display='none';let od=document.getElementById('options');od.innerHTML='';qq.o.forEach((opt,i)=>{let b=document.createElement('button');b.className='opt';b.innerText=opt;b.onclick=()=>check(i,b,qq);od.appendChild(b);});}
+function check(i,btn,qq){let all=document.querySelectorAll('.opt');all.forEach(b=>b.disabled=true);if(i===qq.a){playSound('correct');btn.classList.add('correct');document.getElementById('result').innerText='✅ Correct! +10';score+=10;}else{playSound('wrong');btn.classList.add('wrong');all[qq.a].classList.add('correct');document.getElementById('result').innerText='❌ Wrong! Correct: '+qq.o[qq.a];}document.getElementById('scoreTxt').innerText=`Score: ${score}`;document.getElementById('nextBtn').style.display='block';}
+function nextQ(){playSound('click');let list=Q[selCat][selLvl];current++;if(current<list.length){showQ();}else{finish();}}
+function finish(){stopMusic(); playWinMusic(); clearInterval(timerInt);document.getElementById('quiz').style.display='none';document.getElementById('end').style.display='block';document.getElementById('final').innerText=`Your Score: ${score} / 100`;document.getElementById('msgEnd').innerText=score>=80?'Excellent! 🌟':score>=50?'Good! Keep Learning 👍':'Try Again! 💪';}
+</script>
+</body>
+</html>
